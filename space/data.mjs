@@ -26,13 +26,13 @@ export default {
     },
     {
       "environment": "production",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "name": "support-triage",
       "model": "llama-3.2-1b-instruct",
       "messages": [
         {
           "role": "system",
-          "content": "You sort customer support messages. Reply with one word: billing, technical or account."
+          "content": "You sort customer support messages into three groups.\nbilling: charges, invoices, refunds, prices and payment methods.\ntechnical: errors, crashes, slow pages and features that do not work.\naccount: sign-in, passwords, profile details, users and closing the account.\nReply with one word: billing, technical or account."
         },
         {
           "role": "user",
