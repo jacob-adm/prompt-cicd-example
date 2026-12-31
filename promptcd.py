@@ -83,13 +83,37 @@ def outputs():
     return out
 
 
+def questions_path(name):
+    return ROOT / "evals" / safe(name) / "questions.jsonl"
+
+
 def questions(name):
-    text = (ROOT / "evals" / safe(name) / "questions.jsonl").read_text(encoding="utf-8")
+    text = questions_path(name).read_text(encoding="utf-8")
     return [json.loads(line) for line in text.splitlines()]
 
 
 def right(reply, answer):
     return int(reply.lower().rstrip(".") == answer)
+
+
+def refused(prompt, template):
+    """Why the template refuses the prompt, or nothing."""
+    text = render(template.read_text(encoding="utf-8"), fill(load(prompt), "x"))
+    return [f"the template refuses {prompt.stem}: {text}"] if text.startswith("REFUSED") else []
+
+
+def first_releases(base):
+    """The content each version had when it first reached the branch of base, also if a later commit changed it."""
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    if git("rev-parse", "--verify", "-q", f"{base}^{{commit}}").returncode:
+        raise Bad(f"cannot read {base}")
+    first = {}
+    for commit in git("log", "--first-parent", "--reverse", "--format=%H", base, "--", "prompts/released.json").stdout.split():
+        old = git("show", f"{commit}:prompts/released.json")
+        for key, value in (json.loads(old.stdout) if old.returncode == 0 else {}).items():
+            first.setdefault(key, value)
+    return first
 
 
 def evaluation(env):
@@ -110,12 +134,10 @@ def problems(base=None):
             found.append(f"{key} was changed after its release. Restore it and add a new version")
     found += [f"{key} was released and its file is gone" for key in sorted(set(lock) - set(files))]
     if base:
-        old = subprocess.run(["git", "show", f"{base}:prompts/released.json"], cwd=ROOT, capture_output=True, text=True)
-        exists = subprocess.run(["git", "rev-parse", "--verify", "-q", f"{base}^{{commit}}"], cwd=ROOT, capture_output=True)
-        if exists.returncode:
-            raise Bad(f"cannot read {base}")
-        for key, value in (json.loads(old.stdout) if old.returncode == 0 else {}).items():
-            if lock.get(key) != value:
+        names = {key.split("/")[0] for key in {**files, **lock}}
+        for key, value in first_releases(base).items():
+            # a prompt can be retired with all its versions, and one version cannot be removed
+            if lock.get(key) != value and key.split("/")[0] in names:
                 found.append(f"{key} is already released on {base} and cannot change")
 
     want = outputs()
@@ -155,6 +177,7 @@ def problems(base=None):
         except Bad as e:
             found.append(f"{name}: {e}")
             continue
+        found += [f"{name}: {p}" for p in refused(prompt, template)]
         if name == "production":
             found += [f"production: {p}" for p in unproven(env, prompt, template)]
     return found
@@ -169,7 +192,7 @@ def unproven(env, prompt, template):
     replies = record.get("replies") or {}
     if not asked or set(replies) != set(asked) or record.get("scores") != {i: right(replies[i], a) for i, a in asked.items()}:
         return [f"the evaluation of {env[VERSION]} does not score every question"]
-    return [f"the evaluation of {env[VERSION]} used another {what}" for what, file in (("prompt", prompt), ("template", template))
+    return [f"the evaluation of {env[VERSION]} used other {what}" if what == "questions" else f"the evaluation of {env[VERSION]} used another {what}" for what, file in (("prompt", prompt), ("template", template), ("questions", questions_path(env[NAME])))
             if record.get(f"{what}_sha256") != digest(file)]
 
 
@@ -182,7 +205,7 @@ def check(args):
         for name, text in want.items():
             (ROOT / name).parent.mkdir(parents=True, exist_ok=True)
             (ROOT / name).write_bytes(text.encode())
-        print(f"saved {len(want)} prompts. Review them with git diff before you commit")
+        print(f"saved {len(want)} prompts. Stage them and review them with git diff --staged before you commit")
     found = problems(args.base)
     for p in found:
         print("FAIL", p)
@@ -196,21 +219,21 @@ def release(args):
     value = digest(prompt_path(args.name, args.version))
     if lock.get(key, value) != value:
         raise Bad(f"{key} is already released with other content. Add a new version")
-    save(ROOT / "prompts/released.json", dict(sorted({**lock, key: value}.items())))
+    kept = {k: v for k, v in lock.items() if (ROOT / "prompts" / k.split("/")[0]).is_dir()}  # without retired prompts
+    save(ROOT / "prompts/released.json", dict(sorted({**kept, key: value}.items())))
     print(f"released {key}")
 
 
 def promote(args):
     path = ROOT / f"environments/{args.environment}.json"
     env = load(path)
-    new = {**env, VERSION: args.version}
+    new = {**env, NAME: args.name or env[NAME], VERSION: args.version}
     prompt, template = prompt_path(new[NAME], new[VERSION]), template_path(new[MODEL])
     if load(ROOT / "prompts/released.json").get(f"{new[NAME]}/{new[VERSION]}") != digest(prompt):
         raise Bad(f"{new[NAME]} {new[VERSION]} is not released")
-    if args.environment == "production":
-        missing = unproven(new, prompt, template)
-        if missing:
-            raise Bad("; ".join(missing))
+    missing = refused(prompt, template) + (unproven(new, prompt, template) if args.environment == "production" else [])
+    if missing:
+        raise Bad("; ".join(missing))
     save(path, new)
     print(f"{args.environment}: {env[VERSION]} -> {args.version}. Commit it and open a pull request")
 
@@ -228,13 +251,15 @@ def evaluate(args):
     data, scores, replies = load(prompt), {}, {}
     for row in rows:
         text = render(template.read_text(encoding="utf-8"), fill(data, row["question"]))
+        if text.startswith("REFUSED"):
+            raise Bad(f"the template of {args.model} refuses {args.name} {args.version}: {text}")
         # token numbers, so the server adds no second start marker
         tokens = ask(args.server, "/tokenize", {"content": text, "add_special": False, "parse_special": True})["tokens"]
         reply = ask(args.server, "/completion", {"prompt": tokens, "temperature": 0, "n_predict": 12, "cache_prompt": False})["content"].strip()
         replies[row["id"]], scores[row["id"]] = reply, right(reply, row["answer"])
     save(ROOT / "evals" / args.name / f"{args.version}.{args.model}.json",
          {"run": f"{args.name} {args.version}", "model_file": args.model_file, "prompt_sha256": digest(prompt),
-          "template_sha256": digest(template), "scores": scores, "replies": replies})
+          "template_sha256": digest(template), "questions_sha256": digest(questions_path(args.name)), "scores": scores, "replies": replies})
     print(f"{args.name} {args.version} on {args.model}: {sum(scores.values())} of {len(scores)} right")
 
 
@@ -296,7 +321,7 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("check", help="compare every rendered prompt with its saved copy and test the rules")
     p.add_argument("--accept", action="store_true", help="save the prompts as they are now")
-    p.add_argument("--base", metavar="COMMIT", help="also refuse changes to versions released there")
+    p.add_argument("--base", metavar="COMMIT", help="also refuse changes to versions released on its branch")
     p = sub.add_parser("release", help="fix the content of a new prompt version")
     p.add_argument("name"), p.add_argument("version")
     p = sub.add_parser("evaluate", help="score a prompt version on a running llama.cpp server")
@@ -305,6 +330,7 @@ def main(argv=None):
     p.add_argument("--server", default="http://127.0.0.1:8080")
     p = sub.add_parser("promote", help="point an environment at a version, newer or older")
     p.add_argument("environment", choices=ENVIRONMENTS), p.add_argument("version")
+    p.add_argument("--name", help="run another prompt there")
     p = sub.add_parser("upstream", help="compare the templates with the models' own on Hugging Face")
     p.add_argument("--latest", action="store_true", help="also report a template the model changed since")
     sub.add_parser("build", help="write the data of the page in space/")

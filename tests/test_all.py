@@ -15,7 +15,48 @@ class Copy(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name) / "copy"
-        shutil.copytree(ROOT, self.root, ignore=shutil.ignore_patterns(".git", "__pycache__", ".venv"))
+        real = self._testMethodName in ("test_the_repository_passes", "test_the_page_data_is_current")
+        shutil.copytree(ROOT if real else self.own, self.root, ignore=shutil.ignore_patterns(".git", "__pycache__", ".venv"))
+
+    @classmethod
+    def setUpClass(cls):
+        folder = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(folder.cleanup)
+        cls.own = Path(folder.name) / "own"
+        shutil.copytree(ROOT, cls.own, ignore=shutil.ignore_patterns(".git", "__pycache__", ".venv"))
+        first = cls()
+        first.root = cls.own
+        first.use_own_prompts()
+
+    def write(self, name, value):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(value if isinstance(value, str) else json.dumps(value, indent=2), encoding="utf-8", newline="\n")
+
+    def score(self, version, model="llama-3.2-1b-instruct"):
+        """An evaluation with every answer right."""
+        sha = lambda name: promptcd.digest(self.root / name)
+        self.write(f"evals/support-triage/{version}.{model}.json", {
+            "prompt_sha256": sha(f"prompts/support-triage/{version}.json"), "template_sha256": sha(f"templates/{model}.jinja"),
+            "questions_sha256": sha("evals/support-triage/questions.jsonl"), "scores": {"q1": 1, "q2": 1}, "replies": {"q1": "billing", "q2": "account"}})
+
+    def use_own_prompts(self):
+        """Fixed prompts, cases and scores, so the tests hold whatever the repository's own prompts are."""
+        for name in ("prompts", "cases", "evals", "saved"):
+            shutil.rmtree(self.root / name)
+        self.write("cases/follow-up.json", {"messages": [{"role": r, "content": c} for r, c in (
+            ("system", "Answer in one short sentence."), ("user", "How?"), ("assistant", "So."), ("user", "Why?"))]})
+        self.write("evals/support-triage/questions.jsonl", '{"id": "q1", "question": "Charged?", "answer": "billing"}\n{"id": "q2", "question": "Sign in?", "answer": "account"}\n')
+        self.write("prompts/released.json", {})
+        for version, text in (("1.0.0", "Reply with one word."), ("1.1.0", "Reply with one word: billing or account.")):
+            self.write(f"prompts/support-triage/{version}.json", {promptcd.NAME: "support-triage", promptcd.VERSION: version,
+                       "messages": [{"role": "system", "content": text}, {"role": "user", "content": "{{question}}"}]})
+            self.assertEqual(self.run_cd("release", "support-triage", version)[0], 0)
+            self.score(version)
+        for name, version in (("staging", "1.1.0"), ("production", "1.0.0")):
+            self.write(f"environments/{name}.json", {promptcd.NAME: "support-triage", promptcd.VERSION: version, promptcd.MODEL: "llama-3.2-1b-instruct"})
+        code, out = self.run_cd("check", "--accept")
+        self.assertEqual(code, 0, out)
 
     def run_cd(self, *args):
         r = subprocess.run([sys.executable, "promptcd.py", *args], cwd=self.root, capture_output=True, text=True, encoding="utf-8")
@@ -92,7 +133,7 @@ class Copy(unittest.TestCase):
         good = json.loads(path.read_text(encoding="utf-8"))
         first = next(iter(good["scores"]))
         for bad, message in (({"prompt_sha256": "0"}, "used another prompt"), ({"template_sha256": "0"}, "used another template"),
-                             ({"scores": {}, "replies": {}}, "does not score every question"),
+                             ({"questions_sha256": "0"}, "used other questions"), ({"scores": {}, "replies": {}}, "does not score every question"),
                              ({"scores": {**good["scores"], first: 1 - good["scores"][first]}}, "does not score every question")):
             path.write_text(json.dumps({**good, **bad}), encoding="utf-8")
             code, out = self.run_cd("check")
@@ -116,6 +157,61 @@ class Copy(unittest.TestCase):
         path = self.root / "prompts/released.json"
         path.write_text(json.dumps({k: v for k, v in json.loads(path.read_text()).items() if "1.1.0" not in k}))
         self.assertIn("support-triage/1.1.0 is already released on HEAD", self.run_cd("check", "--base", "HEAD")[1])
+
+    def test_a_failed_change_of_a_release_stays_refused(self):
+        self.git("init", "-q", "-b", "main"), self.git("add", "."), self.git("commit", "-qm", "base")
+        first = (self.root / "prompts/released.json").read_text(encoding="utf-8")
+        old = promptcd.digest(self.root / "prompts/support-triage/1.0.0.json")
+        self.edit("prompts/support-triage/1.0.0.json", "one word", "1 word")
+        self.edit("prompts/released.json", old, promptcd.digest(self.root / "prompts/support-triage/1.0.0.json"))
+        self.git("checkout", "-qb", "change"), self.git("commit", "-qam", "changed")
+        self.git("checkout", "-q", "main"), self.git("merge", "-q", "--no-ff", "-m", "merged", "change")
+        self.assertIn("support-triage/1.0.0 is already released", self.run_cd("check", "--base", "HEAD")[1])
+        self.edit("prompts/support-triage/1.0.0.json", "1 word", "one word")
+        self.write("prompts/released.json", first)
+        self.git("commit", "-qam", "restored")
+        self.assertNotIn("already released", self.run_cd("check", "--base", "HEAD")[1])
+
+    def test_a_version_corrected_before_its_merge_is_released_as_merged(self):
+        def put(text):
+            self.write("prompts/support-triage/1.2.0.json", {promptcd.NAME: "support-triage", promptcd.VERSION: "1.2.0", "messages": [{"role": "user", "content": text}]})
+            lock = json.loads((self.root / "prompts/released.json").read_text(encoding="utf-8"))
+            self.write("prompts/released.json", {**lock, "support-triage/1.2.0": promptcd.digest(self.root / "prompts/support-triage/1.2.0.json")})
+        self.git("init", "-q", "-b", "main"), self.git("add", "."), self.git("commit", "-qm", "base"), self.git("checkout", "-qb", "change")
+        for text in ("draft", "corrected"):
+            put(text), self.git("add", "."), self.git("commit", "-qm", text)
+        self.git("checkout", "-q", "main"), self.git("merge", "-q", "--no-ff", "-m", "merged", "change")
+        self.assertNotIn("already released", self.run_cd("check", "--base", "HEAD")[1])
+        put("changed later")
+        self.assertIn("support-triage/1.2.0 is already released", self.run_cd("check", "--base", "HEAD")[1])
+
+    def test_a_fork_replaces_the_prompt(self):
+        self.git("init", "-q"), self.git("add", "."), self.git("commit", "-qm", "base")
+        self.write("prompts/my-prompt/1.0.0.json", {promptcd.NAME: "my-prompt", promptcd.VERSION: "1.0.0", "messages": [{"role": "user", "content": "{{question}}"}]})
+        shutil.move(self.root / "evals/support-triage", self.root / "evals/my-prompt")
+        shutil.rmtree(self.root / "prompts/support-triage")
+        self.assertEqual(self.run_cd("release", "my-prompt", "1.0.0")[0], 0)
+        self.assertEqual(self.run_cd("promote", "staging", "1.0.0", "--name", "my-prompt")[0], 0)
+        self.assertIn("used another prompt", self.run_cd("promote", "production", "1.0.0", "--name", "my-prompt")[1])
+        path = self.root / "evals/my-prompt/1.0.0.llama-3.2-1b-instruct.json"
+        record = json.loads(path.read_text(encoding="utf-8"))
+        path.write_text(json.dumps({**record, "prompt_sha256": promptcd.digest(self.root / "prompts/my-prompt/1.0.0.json")}), encoding="utf-8")
+        self.assertEqual(self.run_cd("promote", "production", "1.0.0", "--name", "my-prompt")[0], 0)
+        code, out = self.run_cd("check", "--accept", "--base", "HEAD")
+        self.assertEqual(code, 0, out)
+
+    def test_a_prompt_the_template_refuses_stops(self):
+        self.write("prompts/support-triage/1.2.0.json", {promptcd.NAME: "support-triage", promptcd.VERSION: "1.2.0", "messages": [{"role": "user", "content": "a"}, {"role": "user", "content": "{{question}}"}]})
+        self.run_cd("release", "support-triage", "1.2.0")
+        self.edit("environments/staging.json", "llama-3.2-1b-instruct", "mistral-7b-instruct-v0.3")
+        self.assertIn("refuses 1.2.0", self.run_cd("promote", "staging", "1.2.0")[1])
+        self.edit("environments/staging.json", "1.1.0", "1.2.0")
+        code, out = self.run_cd("check", "--accept")
+        self.assertEqual(code, 1)
+        self.assertIn("staging: the template refuses 1.2.0", out)
+        code, out = self.run_cd("evaluate", "support-triage", "1.2.0", "--model", "mistral-7b-instruct-v0.3", "--model-file", "none", "--server", "http://127.0.0.1:1")
+        self.assertEqual(code, 2)
+        self.assertIn("refuses support-triage 1.2.0", out)
 
     def test_a_lost_last_line_break_shows_in_the_difference(self):
         self.edit("templates/qwen2.5-1.5b-instruct.jinja", "assistant\\n", "assistant")

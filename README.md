@@ -52,7 +52,7 @@ pip install -r requirements.txt
 
 | Folder | What it holds |
 |:--|:--|
-| `prompts/` | One file for each version of a prompt. A released version cannot change. |
+| `prompts/` | One file for each version of a prompt. A released version cannot change. A prompt is removed with all its versions. |
 | `templates/` | One chat template for each model, with the model revision it was compared with. |
 | `cases/` | Conversations to test, including a missing turn and users who type a model's own markers. |
 | `saved/` | The exact text of every case and prompt version for every model. |
@@ -64,7 +64,7 @@ pip install -r requirements.txt
    listed for a model is typed into a message and must not come out as a real one.
 2. **Compare.** The same prompts are made in Python and in JavaScript, because the two can read one
    template differently.
-3. **Evaluate.** A version needs scores, for the same prompt and template files, before production can
+3. **Evaluate.** A version needs scores, for the same prompt, template and question files, before production can
    run it. The scores inform the reviewer. No minimum score is enforced.
 4. **Deploy.** A merge to `main` runs the same checks and tests, then updates the page on Hugging Face.
 
@@ -79,7 +79,7 @@ part of LLMOps, and PromptOps. The files use the attribute names of
 python promptcd.py check [--accept] [--base COMMIT]    compare every prompt with its saved copy and test the rules
 python promptcd.py release NAME VERSION                fix the content of a new prompt version
 python promptcd.py evaluate NAME VERSION --model MODEL --model-file TEXT [--server URL]
-python promptcd.py promote ENVIRONMENT VERSION         point staging or production at a version, newer or older
+python promptcd.py promote ENVIRONMENT VERSION [--name NAME]    point staging or production at a version, newer or older
 python promptcd.py upstream [--latest]                 compare the templates with the models' own
 python promptcd.py build                               write the data of the page
 ```
@@ -96,7 +96,8 @@ python promptcd.py release support-triage 1.2.0
 python promptcd.py promote staging 1.2.0
 python promptcd.py check --accept
 python promptcd.py build
-git diff                                                                # what each model would receive
+git add prompts environments saved space
+git diff --staged                                                       # what each model would receive
 ```
 
 Deploy to production, or go back:
@@ -106,8 +107,22 @@ python promptcd.py promote production 1.1.0
 python promptcd.py build
 ```
 
-Each change goes through a pull request. To use this for your own prompts, fork the repository and
-replace the files in `prompts/`, `cases/` and `evals/`.
+Each change goes through a pull request.
+
+Use your own prompt, in a fork:
+
+```sh
+rm -r prompts/support-triage evals/support-triage
+# write prompts/my-prompt/1.0.0.json and evals/my-prompt/questions.jsonl in the same form
+python promptcd.py release my-prompt 1.0.0
+python promptcd.py promote staging 1.0.0 --name my-prompt
+python promptcd.py evaluate my-prompt 1.0.0 --model llama-3.2-1b-instruct --model-file "name of the file"
+python promptcd.py promote production 1.0.0 --name my-prompt
+python promptcd.py check --accept
+python promptcd.py build
+```
+
+`evaluate` needs a running `llama-server` with the model.
 
 ## Documentation
 
