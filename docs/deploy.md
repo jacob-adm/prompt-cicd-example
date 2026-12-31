@@ -8,7 +8,9 @@ Hugging Face accepts the upload because it comes from this workflow in your repo
    `owner/name`, the branch `main` and the workflow `deploy.yml`.
 3. In the GitHub repository, open Settings, then Secrets and variables, then Actions, then Variables. Add
    the variable `SPACE` with the name of the Space, as `owner/name`.
-4. Protect `main` so that changes need a pull request and a passing check.
+4. Protect `main` so that changes need a pull request and a passing check. Allow merge commits or squash
+   merging, and turn off rebase merging. A released version keeps the content it had when it first reached
+   `main`, and a rebase would put a pull request's drafts there too.
 
 The next merge to `main` replaces the files of the Space with the folder `space/`. Files in the Space that
 are not in that folder are deleted.

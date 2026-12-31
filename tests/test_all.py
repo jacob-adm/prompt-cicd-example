@@ -153,7 +153,7 @@ class Copy(unittest.TestCase):
     def test_a_release_cannot_be_removed(self):
         self.git("init", "-q"), self.git("add", "."), self.git("commit", "-qm", "base")
         (self.root / "prompts/support-triage/1.1.0.json").unlink()
-        self.assertIn("its file is gone", self.run_cd("check")[1])
+        self.assertIn("its file is gone. Restore it", self.run_cd("check")[1])
         path = self.root / "prompts/released.json"
         path.write_text(json.dumps({k: v for k, v in json.loads(path.read_text()).items() if "1.1.0" not in k}))
         self.assertIn("support-triage/1.1.0 is already released on HEAD", self.run_cd("check", "--base", "HEAD")[1])
@@ -190,6 +190,7 @@ class Copy(unittest.TestCase):
         self.write("prompts/my-prompt/1.0.0.json", {promptcd.NAME: "my-prompt", promptcd.VERSION: "1.0.0", "messages": [{"role": "user", "content": "{{question}}"}]})
         shutil.move(self.root / "evals/support-triage", self.root / "evals/my-prompt")
         shutil.rmtree(self.root / "prompts/support-triage")
+        self.assertIn("support-triage/1.0.0 was released and its file is gone. Remove its line", self.run_cd("check")[1])
         self.assertEqual(self.run_cd("release", "my-prompt", "1.0.0")[0], 0)
         self.assertEqual(self.run_cd("promote", "staging", "1.0.0", "--name", "my-prompt")[0], 0)
         self.assertIn("used another prompt", self.run_cd("promote", "production", "1.0.0", "--name", "my-prompt")[1])

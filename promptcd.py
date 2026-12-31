@@ -132,7 +132,9 @@ def problems(base=None):
             found.append(f"{key} is not released. Run: python promptcd.py release {key.replace('/', ' ')}")
         elif lock[key] != digest(path):
             found.append(f"{key} was changed after its release. Restore it and add a new version")
-    found += [f"{key} was released and its file is gone" for key in sorted(set(lock) - set(files))]
+    for key in sorted(set(lock) - set(files)):
+        whole = not (ROOT / "prompts" / key.split("/")[0]).is_dir()
+        found.append(f"{key} was released and its file is gone. " + ("Remove its line from prompts/released.json" if whole else "Restore it"))
     if base:
         names = {key.split("/")[0] for key in {**files, **lock}}
         for key, value in first_releases(base).items():
