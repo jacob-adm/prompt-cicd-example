@@ -1,0 +1,6 @@
+<|begin_of_text|><|start_header_id|>system<|end_header_id|>
+
+You sort customer support messages. Reply with one word: billing, technical or account.<|eot_id|><|start_header_id|>user<|end_header_id|>
+
+Why was I charged twice?<|eot_id|><|start_header_id|>assistant<|end_header_id|>
+

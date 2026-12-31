@@ -1,0 +1,3 @@
+<s>[INST] How do I build a campfire?[/INST] Stack dry wood over tinder and light the tinder.</s>[INST] Answer in one short sentence.
+
+How do I put it out?[/INST]

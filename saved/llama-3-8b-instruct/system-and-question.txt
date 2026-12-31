@@ -1,0 +1,6 @@
+<|begin_of_text|><|start_header_id|>system<|end_header_id|>
+
+Answer in one short sentence.<|eot_id|><|start_header_id|>user<|end_header_id|>
+
+How do I build a campfire?<|eot_id|><|start_header_id|>assistant<|end_header_id|>
+

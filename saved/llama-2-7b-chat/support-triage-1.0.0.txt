@@ -1,0 +1,5 @@
+<s>[INST] <<SYS>>
+You sort customer support messages. Reply with one word: billing, technical or account.
+<</SYS>>
+
+Why was I charged twice? [/INST]

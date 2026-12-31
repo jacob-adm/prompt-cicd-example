@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+<link rel="icon" href="data:,">
+<title>Chat template examples</title>
+<meta name="description" content="Five working chat template examples. Change the messages or the template and see the exact prompt a model would receive.">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--border:#d1d9e0;--text:#1f2328;--muted:#59636e;--accent:#0F6378;--chip:#e6f2f4;--code:#f6f8fa;--num:#d1d9e0;--ctx:#8c959f}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1117;--border:#3d444d;--text:#f0f6fc;--muted:#9198a1;--accent:#4fb3c4;--chip:#10303a;--code:#151b23;--num:#3d444d;--ctx:#6e7681}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif}
+main{max-width:880px;margin:0 auto;padding:40px 16px 56px}
+code,.num,.card b{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+a{color:var(--accent)}a:focus-visible,.row:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{text-align:center}h1{font-size:34px;line-height:1.2;margin:0}header .role{color:var(--muted);font-size:18px;margin:4px 0 16px}
+.links{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 20px}
+.links a{background:#0F6378;color:#fff;text-decoration:none;font-size:14px;font-weight:600;padding:6px 14px;border-radius:4px}
+.intro{max-width:640px;margin:0 auto}
+section{margin-top:48px}.num{font-size:44px;font-weight:700;line-height:1;color:var(--num)}.num:before{content:"";display:block;width:48px;height:4px;border-radius:2px;background:var(--accent);margin-bottom:16px}
+h2{font-size:24px;margin:12px 0 4px}.lead{color:var(--muted);margin:0 0 16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:12px}
+.card{display:flex;flex-direction:column;gap:8px;border:1px solid var(--border);border-left:5px solid var(--accent);border-radius:10px;padding:14px 16px;text-decoration:none;color:var(--text);min-width:0}
+.card:hover{border-color:var(--accent)}.card.hot{background:var(--chip)}.card.hot i{background:var(--bg)}
+.card b{font-size:17px}.card p{margin:0;color:var(--muted);font-size:14px;flex:1}.card code{background:var(--code);border-radius:5px;padding:4px 10px;font-size:12px;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips i{font-style:normal;font-size:12px;font-weight:600;color:var(--accent);background:var(--chip);border-radius:10px;padding:1px 9px}
+figure{margin:0 0 12px;border:1px solid var(--border);border-radius:10px;padding:16px}figcaption{color:var(--muted);font-size:14px;margin-bottom:12px}figcaption b{color:var(--text);font-size:16px}
+.row{display:grid;grid-template-columns:200px 1fr 36px;gap:10px;align-items:center;padding:4px;border-radius:4px;font-size:14px}.row:hover,.row:focus{background:var(--code)}
+.name em{display:block;font-style:normal;font-size:12px;font-weight:600;color:var(--muted)}.pick .name,.pick .val{font-weight:700}
+.track{border-left:1px solid var(--border);height:18px;display:block}.bar{display:block;height:18px;background:var(--accent);border-radius:0 4px 4px 0}.base .bar{background:var(--ctx)}
+.val{text-align:right;font-variant-numeric:tabular-nums}.note{font-size:14px;margin:12px 0 8px}
+summary{cursor:pointer;font-size:14px;color:var(--accent)}.scroll{overflow-x:auto}table{border-collapse:collapse;font-size:13px;margin-top:8px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:5px 12px 5px 0;border-bottom:1px solid var(--border);white-space:nowrap}
+#tip{position:fixed;display:none;max-width:260px;background:var(--text);color:var(--bg);font-size:13px;padding:8px 10px;border-radius:6px;pointer-events:none;z-index:2}
+footer{margin-top:48px;border-top:1px solid var(--border);padding-top:16px;color:var(--muted);font-size:14px}footer li{margin:4px 0}footer ul{padding-left:20px}
+@media(max-width:560px){.row{grid-template-columns:128px 1fr 32px}}
+
+header{margin-bottom:28px}
+.panel{border:1px solid var(--border);border-radius:10px;padding:16px;margin-top:16px}
+.panel h2{margin:0 0 4px;font-size:18px}.panel p{margin:0 0 12px;font-size:15px}.panel p:last-child{margin-bottom:0}
+#examples{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:16px}
+.card .n{font:700 22px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ctx)}.card b{font:600 15px/1.35 inherit;font-family:inherit}
+.card[aria-current]{background:var(--chip);border-color:var(--accent)}.card[aria-current] .n{color:var(--accent)}.card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px;align-items:center}#versions{display:flex;flex-wrap:wrap;gap:8px;flex:1}
+button{font-family:inherit;font-size:14px;font-weight:600;line-height:1.4;border:1px solid var(--border);background:var(--bg);color:var(--accent);border-radius:6px;padding:7px 12px;cursor:pointer}
+button:hover{border-color:var(--accent)}button[aria-pressed=true]{background:#0F6378;border-color:#0F6378;color:#fff}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.edit{display:grid;grid-template-columns:2fr 3fr;gap:12px}.edit>div{min-width:0}label,.label{display:block;font-size:14px;font-weight:600;margin:0 0 4px}
+textarea,#prompt{width:100%;background:var(--code);color:var(--text);border:1px solid var(--muted);border-radius:6px;padding:10px;font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+textarea{height:290px;resize:vertical;white-space:pre-wrap;overflow:auto}
+#prompt{margin:0;min-height:90px;white-space:pre-wrap;overflow-wrap:anywhere}[hidden]{display:none!important}
+mark{background:var(--chip);color:var(--accent);font-weight:700;border-radius:3px}
+.result{margin-top:14px}#checks{list-style:none;margin:10px 0 0;padding:0;font-size:14px}#checks li{margin:4px 0;padding-left:10px;border-left:4px solid var(--accent)}#checks li.no{border-color:#cf222e;font-weight:600}
+@media(max-width:700px){.edit{grid-template-columns:1fr}textarea{height:220px}}
+</style></head><body><main>
+<header><h1>Chat template examples</h1><p class="role">See the exact text a model receives</p>
+<nav class="links"><a href="https://www.linkedin.com/pulse/hugging-face-chat-template-playground-promptops-jacob-adm-jpzfe/" target="_blank" rel="noopener">Article</a><a href="https://github.com/jacob-adm/prompt-cicd-example" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/jacob-adm" target="_blank" rel="noopener">More tools</a></nav></header>
+<div class="panel"><h2>What this is</h2><p>You send a chat model a list of messages, but the model reads one long piece of text. A <b>chat template</b> turns the messages into that text and adds <b>markers</b> that show who is speaking. A template comes with each model, and you can replace it with your own. A small mistake in one can drop a message or refuse a valid conversation.</p><p>Choose an example, compare its versions, then change the messages or the template. The prompt updates as you type.</p></div>
+<nav class="cards" id="examples" aria-label="Examples"></nav>
+<section class="panel" style="margin-top:16px"><h2 id="title"></h2><p id="about"></p>
+<div class="tools"><div id="versions" role="group" aria-label="Template version"></div><button type="button" id="reset">Reset</button></div>
+<div class="edit"><div><label for="messages">Messages</label><textarea id="messages" spellcheck="false" autocomplete="off"></textarea></div><div><label for="template">Template</label><textarea id="template" spellcheck="false" autocomplete="off"></textarea></div></div>
+<div class="result"><div class="label" id="pl">What the model receives</div><pre id="prompt" role="region" aria-labelledby="pl"></pre><div role="status"><ul id="checks"></ul></div><p id="see" style="margin-top:12px"></p></div></section>
+<footer><ul><li>This page does not run a model. It shows the prompt, not the answer.</li><li>What you type stays in your browser. The page is blocked from sending it anywhere.</li><li>It uses <a href="https://github.com/huggingface/huggingface.js/tree/main/packages/jinja" target="_blank" rel="noopener">@huggingface/jinja</a>, the template engine of the <a href="https://huggingface.co/spaces/huggingfacejs/chat-template-playground" target="_blank" rel="noopener">Chat Template Playground</a>. The playground loads the template of any model you name.</li><li>I wrote these templates. A <a href="https://github.com/jacob-adm/prompt-cicd-example" target="_blank" rel="noopener">weekly check</a> compares them with each model's own template on ordinary conversations. They break up markers that a user types, and they leave out tools and Qwen's default system prompt.</li></ul></footer>
+</main><script type="module" src="app.mjs"></script></body></html>

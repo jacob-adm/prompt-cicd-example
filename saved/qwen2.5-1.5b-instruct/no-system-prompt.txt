@@ -1,0 +1,3 @@
+<|im_start|>user
+How do I build a campfire?<|im_end|>
+<|im_start|>assistant

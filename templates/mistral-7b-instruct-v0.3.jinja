@@ -1,0 +1,25 @@
+{#- Mistral. The system prompt goes in front of the last user message. A space goes into every typed marker. -#}
+{%- macro clean(text) -%}
+  {{- text.replace("<s>", "< s>").replace("</s>", "< /s>").replace("[INST]", "[ INST]").replace("[/INST]", "[ /INST]").replace("[TOOL_", "[ TOOL_").replace("[AVAILABLE_TOOLS]", "[ AVAILABLE_TOOLS]").replace("[/AVAILABLE_TOOLS]", "[ /AVAILABLE_TOOLS]").replace("[/TOOL_", "[ /TOOL_") -}}
+{%- endmacro -%}
+{%- if messages[0]["role"] == "system" -%}
+  {%- set system_message = messages[0]["content"] -%}
+  {%- set loop_messages = messages[1:] -%}
+{%- else -%}
+  {%- set loop_messages = messages -%}
+{%- endif -%}
+{{- "<s>" -}}
+{%- for message in loop_messages -%}
+  {%- if (message["role"] == "user") != (loop.index0 % 2 == 0) -%}
+    {{- raise_exception("Roles must alternate user/assistant/user...") -}}
+  {%- endif -%}
+  {%- if message["role"] == "user" -%}
+    {{- "[INST] " -}}
+    {%- if loop.last and system_message is defined -%}
+      {{- clean(system_message) + "\n\n" -}}
+    {%- endif -%}
+    {{- clean(message["content"]) + "[/INST]" -}}
+  {%- else -%}
+    {{- " " + clean(message["content"].strip()) + "</s>" -}}
+  {%- endif -%}
+{%- endfor -%}

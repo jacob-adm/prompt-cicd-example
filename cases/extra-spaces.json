@@ -1,0 +1,13 @@
+{
+  "about": "Spaces and new lines around the text.",
+  "messages": [
+    {
+      "role": "system",
+      "content": "Answer in one short sentence."
+    },
+    {
+      "role": "user",
+      "content": "  How do I build a campfire?\n"
+    }
+  ]
+}

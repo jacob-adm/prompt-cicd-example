@@ -1,0 +1,9 @@
+<|im_start|>system
+Answer in one short sentence.<|im_end|>
+<|im_start|>user
+How do I build a campfire?<|im_end|>
+<|im_start|>assistant
+Stack dry wood over tinder and light the tinder.<|im_end|>
+<|im_start|>user
+How do I put it out?<|im_end|>
+<|im_start|>assistant

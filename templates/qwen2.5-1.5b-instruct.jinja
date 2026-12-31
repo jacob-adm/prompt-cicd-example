@@ -1,0 +1,7 @@
+{#- ChatML. A space goes into every typed marker, so a message cannot start a turn of its own. -#}
+{%- for message in messages -%}
+  {{- "<|im_start|>" + message["role"] + "\n" + message["content"].replace("<|", "< |") + "<|im_end|>\n" -}}
+{%- endfor -%}
+{%- if add_generation_prompt -%}
+  {{- "<|im_start|>assistant\n" -}}
+{%- endif -%}

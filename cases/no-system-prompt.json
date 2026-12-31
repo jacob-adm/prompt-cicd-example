@@ -1,0 +1,9 @@
+{
+  "about": "A conversation without instructions.",
+  "messages": [
+    {
+      "role": "user",
+      "content": "How do I build a campfire?"
+    }
+  ]
+}

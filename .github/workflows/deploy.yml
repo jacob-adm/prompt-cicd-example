@@ -1,0 +1,55 @@
+# Updates the page after a merge to main. Hugging Face trusts this workflow by name, so no token is stored.
+# It does nothing until the repository variable SPACE holds the name of a Space, as owner/name.
+name: deploy
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency: deploy
+jobs:
+  # The same checks as the test workflow, on one system, so a busy macOS runner cannot hold up a deploy.
+  check:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+      - run: python -m pip install -r requirements.txt
+      - name: Saved prompts, released versions and typed markers
+        shell: bash
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # the first push has no commit before it
+          case "$BASE" in 0000000*) python promptcd.py check ;; *) python promptcd.py check --base "$BASE" ;; esac
+      - name: Tests, the page in a browser, and JavaScript against Python
+        env:
+          NEED_BROWSER: "1"
+        run: python -m unittest discover -s tests -v
+  deploy:
+    needs: check
+    if: vars.SPACE != ''
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: huggingface/hub-sync@0a256d5f9129c1073dcd6ed93daf1a501cf98462 # v0.4.0
+        with:
+          github_repo_id: ${{ github.repository }}
+          huggingface_repo_id: ${{ vars.SPACE }}
+          subdirectory: space
+          space_sdk: static
+          trusted_publishing: true
+          hf_version: "2.9.0"

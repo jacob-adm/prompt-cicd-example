@@ -1,0 +1,4 @@
+<s>[INST] Answer in one short sentence.
+
+  How do I build a campfire?
+[/INST]

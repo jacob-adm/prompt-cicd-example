@@ -1,0 +1,5 @@
+<|im_start|>system
+You sort customer support messages. Reply with one word: billing, technical or account.<|im_end|>
+<|im_start|>user
+Why was I charged twice?<|im_end|>
+<|im_start|>assistant

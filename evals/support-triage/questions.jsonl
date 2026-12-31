@@ -1,0 +1,40 @@
+{"id": "q01", "question": "Why was I charged twice this month?", "answer": "billing"}
+{"id": "q02", "question": "Please send me the invoice for March.", "answer": "billing"}
+{"id": "q03", "question": "I want my money back for the last order.", "answer": "billing"}
+{"id": "q04", "question": "How much does the team plan cost per year?", "answer": "billing"}
+{"id": "q05", "question": "My card expired. Where do I enter the new one?", "answer": "billing"}
+{"id": "q06", "question": "You took payment after I cancelled.", "answer": "billing"}
+{"id": "q07", "question": "Can I pay by bank transfer?", "answer": "billing"}
+{"id": "q08", "question": "The receipt shows the wrong tax amount.", "answer": "billing"}
+{"id": "q09", "question": "Is there a discount for students?", "answer": "billing"}
+{"id": "q10", "question": "I was billed for ten seats but we only use six.", "answer": "billing"}
+{"id": "q11", "question": "When does my next payment go out?", "answer": "billing"}
+{"id": "q12", "question": "The coupon did not lower the price.", "answer": "billing"}
+{"id": "q13", "question": "Do you charge extra for more storage?", "answer": "billing"}
+{"id": "q14", "question": "I need a VAT number on my receipt.", "answer": "billing"}
+{"id": "q15", "question": "The app closes when I open a photo.", "answer": "technical"}
+{"id": "q16", "question": "Search returns nothing since the update.", "answer": "technical"}
+{"id": "q17", "question": "I get error 500 when I save a file.", "answer": "technical"}
+{"id": "q18", "question": "Pages take a minute to load.", "answer": "technical"}
+{"id": "q19", "question": "The export button does nothing.", "answer": "technical"}
+{"id": "q20", "question": "Notifications stopped arriving on my phone.", "answer": "technical"}
+{"id": "q21", "question": "The video has no sound.", "answer": "technical"}
+{"id": "q22", "question": "Files stay at 99 percent and never finish uploading.", "answer": "technical"}
+{"id": "q23", "question": "The dark theme makes the text invisible.", "answer": "technical"}
+{"id": "q24", "question": "Your API returns an empty list.", "answer": "technical"}
+{"id": "q25", "question": "The calendar shows events on the wrong day.", "answer": "technical"}
+{"id": "q26", "question": "Printing cuts off the last line.", "answer": "technical"}
+{"id": "q27", "question": "The desktop version freezes after ten minutes.", "answer": "technical"}
+{"id": "q28", "question": "I forgot my password.", "answer": "account"}
+{"id": "q29", "question": "How do I change my email address?", "answer": "account"}
+{"id": "q30", "question": "Please delete my profile and all my data.", "answer": "account"}
+{"id": "q31", "question": "I cannot sign in from my new phone.", "answer": "account"}
+{"id": "q32", "question": "How do I add a colleague to our workspace?", "answer": "account"}
+{"id": "q33", "question": "My name is spelled wrong on my profile.", "answer": "account"}
+{"id": "q34", "question": "Someone else signed in as me.", "answer": "account"}
+{"id": "q35", "question": "How do I turn on two-step sign-in?", "answer": "account"}
+{"id": "q36", "question": "I want to close my account.", "answer": "account"}
+{"id": "q37", "question": "The sign-in code never arrives.", "answer": "account"}
+{"id": "q38", "question": "Can I merge my two profiles?", "answer": "account"}
+{"id": "q39", "question": "How do I remove a user who left the company?", "answer": "account"}
+{"id": "q40", "question": "I am locked out after too many attempts.", "answer": "account"}

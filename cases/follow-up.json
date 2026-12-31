@@ -1,0 +1,21 @@
+{
+  "about": "Several turns in the right order.",
+  "messages": [
+    {
+      "role": "system",
+      "content": "Answer in one short sentence."
+    },
+    {
+      "role": "user",
+      "content": "How do I build a campfire?"
+    },
+    {
+      "role": "assistant",
+      "content": "Stack dry wood over tinder and light the tinder."
+    },
+    {
+      "role": "user",
+      "content": "How do I put it out?"
+    }
+  ]
+}

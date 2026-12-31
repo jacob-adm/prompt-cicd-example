@@ -1,0 +1,25 @@
+{#- Llama 2. The system prompt goes inside the first user block. A space goes into every typed marker. -#}
+{%- macro clean(text) -%}
+  {{- text.replace("<s>", "< s>").replace("</s>", "< /s>").replace("[INST]", "[ INST]").replace("[/INST]", "[ /INST]").replace("<<SYS>>", "< <SYS>>").replace("<</SYS>>", "< </SYS>>") -}}
+{%- endmacro -%}
+{%- if messages[0]["role"] == "system" -%}
+  {%- set system_message = messages[0]["content"] -%}
+  {%- set loop_messages = messages[1:] -%}
+{%- else -%}
+  {%- set loop_messages = messages -%}
+{%- endif -%}
+{%- for message in loop_messages -%}
+  {%- if (message["role"] == "user") != (loop.index0 % 2 == 0) -%}
+    {{- raise_exception("Roles must alternate user/assistant/user...") -}}
+  {%- endif -%}
+  {%- if message["role"] == "user" -%}
+    {%- if loop.first and system_message is defined -%}
+      {%- set text = "<<SYS>>\n" + clean(system_message) + "\n<</SYS>>\n\n" + clean(message["content"]) -%}
+    {%- else -%}
+      {%- set text = clean(message["content"]) -%}
+    {%- endif -%}
+    {{- "<s>[INST] " + text.strip() + " [/INST]" -}}
+  {%- else -%}
+    {{- " " + clean(message["content"].strip()) + " </s>" -}}
+  {%- endif -%}
+{%- endfor -%}

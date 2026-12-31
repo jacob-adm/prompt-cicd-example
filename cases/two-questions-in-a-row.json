@@ -1,0 +1,17 @@
+{
+  "about": "The assistant message is missing. Mistral and Llama 2 refuse this.",
+  "messages": [
+    {
+      "role": "system",
+      "content": "Answer in one short sentence."
+    },
+    {
+      "role": "user",
+      "content": "How do I build a campfire?"
+    },
+    {
+      "role": "user",
+      "content": "How do I put it out?"
+    }
+  ]
+}
