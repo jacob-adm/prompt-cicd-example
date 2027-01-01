@@ -3,6 +3,7 @@
   "model_file": "ollama llama3.2:1b, sha256 74701a8c35f6",
   "prompt_sha256": "e156f9e0459ad3b66f94192ff23625ea9c5e353d91973781e4ae1bbcc149289e",
   "template_sha256": "6e07732e24e6402349d07c40d5042dda2111269c6dd5e63e4ee3d776bb2e7790",
+  "questions_sha256": "0c7864d8b7c77b9657a729c5311ca63c813c2edb2349cf63dea380978d8d22e8",
   "scores": {
     "q01": 1,
     "q02": 1,

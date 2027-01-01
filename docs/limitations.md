@@ -4,7 +4,7 @@
   an evaluation says what a model does with it.
 - **The evaluation is small.** It has 40 messages that I wrote, one model (Llama 3.2 1B, quantized) and one
   reply for each message. It compares versions of a prompt. It is not a benchmark.
-- **No minimum score.** Production needs scores for the exact prompt and template files. The reviewer decides
+- **No minimum score.** Production needs scores for the exact prompt, template and question files. The reviewer decides
   whether they are good enough.
 - **An evaluation file is trusted.** The check needs a reply to every question and scores them again. It cannot
   tell whether a model really wrote the replies.
