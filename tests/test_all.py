@@ -127,6 +127,7 @@ class Copy(unittest.TestCase):
         self.assertIn("<|endoftext|> reaches the prompt", self.run_cd("check", "--accept")[1])
 
     def test_production_edited_by_hand_needs_real_scores(self):
+        self.assertEqual(self.run_cd("promote", "production", "1.0.0")[0], 0)  # the test holds whichever version is live
         self.edit("environments/production.json", "1.0.0", "1.1.0")
         self.assertEqual(self.run_cd("check")[0], 0)
         path = self.root / "evals/support-triage/1.1.0.llama-3.2-1b-instruct.json"

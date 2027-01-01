@@ -1,5 +1,5 @@
 {
   "gen_ai.prompt.name": "support-triage",
-  "gen_ai.prompt.version": "1.0.0",
+  "gen_ai.prompt.version": "1.1.0",
   "gen_ai.request.model": "llama-3.2-1b-instruct"
 }
